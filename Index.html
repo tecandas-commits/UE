@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Europa Digital - IES La Fresneda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        body { font-family: 'Outfit', sans-serif; background: #003399; }
+        .eu-gradient { background: linear-gradient(135deg, #003399 0%, #002266 100%); }
+        .window-shadow { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6); }
+        .img-banner-container { width: 100%; height: auto; max-height: 380px; overflow: hidden; border-radius: 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: center; }
+        .img-banner-container img { width: 100%; height: auto; object-fit: contain; }
+        .input-field { background: #f8fafc; border: 2px solid #e2e8f0; transition: all 0.3s ease; }
+        .input-field:focus { border-color: #003399; outline: none; box-shadow: 0 0 0 4px rgba(0, 51, 153, 0.1); }
+        .option-btn { transition: all 0.2s ease; border: 2px solid #e2e8f0; background: white; margin-bottom: 0.6rem; width: 100%; text-align: left; padding: 1.2rem; border-radius: 1rem; font-weight: 600; line-height: 1.2; }
+        .option-selected { border-color: #003399 !important; background-color: #eff6ff !important; transform: scale(1.01); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 eu-gradient">
+
+<div x-data="euSafeApp()" class="w-full max-w-4xl">
+    
+    <!-- PANTALLA: REGISTRO -->
+    <template x-if="screen === 'welcome'">
+        <div class="bg-white p-8 md:p-12 rounded-[3rem] window-shadow border-4 border-[#FFCC00] text-center">
+            <div class="img-banner-container"><img src="imagen1.png" alt="Logo"></div>
+            <h1 class="text-4xl font-black text-slate-800 mb-1 uppercase tracking-tighter">EUROPA DIGITAL</h1>
+            <h2 class="text-2xl font-extrabold text-blue-700 mb-8 uppercase">IES LA FRESNEDA</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 text-left">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Nombre</label>
+                    <input type="text" x-model="userData.nombre" class="input-field w-full px-5 py-3 rounded-2xl font-bold">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Apellidos</label>
+                    <input type="text" x-model="userData.apellido" class="input-field w-full px-5 py-3 rounded-2xl font-bold">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Curso</label>
+                    <input type="text" x-model="userData.curso" class="input-field w-full px-5 py-3 rounded-2xl font-bold">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Grupo</label>
+                    <input type="text" x-model="userData.clase" class="input-field w-full px-5 py-3 rounded-2xl font-bold">
+                </div>
+            </div>
+
+            <button @click="screen = 'intro'" :disabled="!isFormValid()" class="w-full bg-[#003399] text-white font-black py-6 rounded-2xl uppercase shadow-xl text-xl disabled:opacity-20">
+                Entrar en la Misión
+            </button>
+        </div>
+    </template>
+
+    <!-- PANTALLA: INTRODUCCIÓN -->
+    <template x-if="screen === 'intro'">
+        <div class="bg-white p-10 rounded-[3rem] window-shadow border-t-8 border-yellow-400">
+            <div class="img-banner-container"><img src="imagen2.png" alt="Info"></div>
+            <h2 class="text-3xl font-black text-slate-800 mb-4">Misión Europa</h2>
+            <p class="text-slate-600 text-lg mb-8 leading-relaxed">Ponte a prueba con 10 preguntas sobre el RGPD y la Ley de IA de la Unión Europea. ¡Tus datos y tus derechos están en juego!</p>
+            <button @click="startGame()" class="w-full bg-blue-700 text-white font-black py-5 rounded-2xl text-lg uppercase shadow-lg">Comenzar Juego</button>
+        </div>
+    </template>
+
+    <!-- PANTALLA: JUEGO -->
+    <template x-if="screen === 'game'">
+        <div class="w-full space-y-4">
+            <div class="bg-white/10 p-5 rounded-3xl border border-white/20 backdrop-blur-sm flex justify-between items-center text-white font-black">
+                <div>PREGUNTA: <span class="text-[#FFCC00]" x-text="(currentMission + 1) + '/10'"></span></div>
+                <div class="flex items-center gap-2"><i class="fa-regular fa-clock"></i> <span x-text="formatTime(timer)"></span></div>
+            </div>
+
+            <div class="bg-white rounded-[3rem] window-shadow p-8 md:p-12">
+                <div class="img-banner-container"><img src="imagen3.png" alt="Quiz"></div>
+                <h2 class="text-2xl font-extrabold text-slate-800 mb-8 text-center leading-tight" x-text="currentQuestion.instruction"></h2>
+                
+                <div class="grid grid-cols-1 gap-1">
+                    <template x-for="(opt, index) in currentQuestion.shuffledOptions" :key="index">
+                        <button @click="selectedOption = index" :class="selectedOption === index ? 'option-selected' : ''" class="option-btn">
+                            <span x-text="opt.text"></span>
+                        </button>
+                    </template>
+                </div>
+
+                <div class="mt-8 flex justify-center">
+                    <button @click="validateChoice()" :disabled="selectedOption === null" class="bg-[#003399] text-white font-black py-5 px-16 rounded-2xl disabled:opacity-20 uppercase shadow-xl text-lg">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- FEEDBACK FLOTANTE -->
+    <template x-if="showFeedback">
+        <div class="fixed inset-0 bg-blue-950/95 backdrop-blur-xl flex items-center justify-center p-6 z-50 text-center">
+            <div class="bg-white rounded-[3rem] p-10 max-w-md w-full border-t-8 shadow-2xl" :class="isCorrect ? 'border-green-500' : 'border-red-500'">
+                <h3 class="text-3xl font-black mb-2 text-slate-800" x-text="isCorrect ? '¡Correcto!' : '¡Error!'"></h3>
+                <p class="text-slate-500 mb-8 text-xl leading-relaxed" x-text="feedbackMsg"></p>
+                <button @click="nextMission()" class="w-full bg-[#003399] text-white font-black py-5 rounded-2xl uppercase">Siguiente</button>
+            </div>
+        </div>
+    </template>
+
+    <!-- RESULTADOS -->
+    <template x-if="screen === 'results'">
+        <div class="bg-white p-12 rounded-[3.5rem] window-shadow text-center max-w-2xl mx-auto border-4 border-[#FFCC00]">
+            <div class="img-banner-container"><img src="imagen4.png" alt="Fin"></div>
+            <h1 class="text-xl font-bold text-slate-400 mb-2 uppercase tracking-widest">Puntuación</h1>
+            <div class="text-9xl font-black text-[#003399] mb-8" x-text="score + '%'"></div>
+            <div class="bg-blue-50 p-8 rounded-[2.5rem] mb-10">
+                <div class="grid grid-cols-2 gap-4 text-slate-600 font-bold">
+                    <div>Tiempo: <span class="text-blue-600" x-text="formatTime(finalTime)"></span></div>
+                    <div>Fallos: <span class="text-red-600" x-text="fallosCount"></span></div>
+                </div>
+            </div>
+            <button onclick="window.location.reload()" class="bg-slate-900 text-white font-black py-5 px-12 rounded-2xl uppercase text-sm">Reiniciar</button>
+        </div>
+    </template>
+
+</div>
+
+<script>
+function euSafeApp() {
+    return {
+        screen: 'welcome',
+        userData: { nombre: '', apellido: '', curso: '', clase: '' },
+        currentMission: 0,
+        score: 0,
+        fallosCount: 0,
+        timer: 0,
+        interval: null,
+        finalTime: 0,
+        selectedOption: null,
+        showFeedback: false,
+        isCorrect: false,
+        feedbackMsg: '',
+        currentQuestion: {},
+        // URL de tu implementación
+        scriptURL: 'https://script.google.com/macros/s/AKfycbzasAfqIvt-8bBPQpaNIONjR_CjtrxZM8ChO3xolf-j2McZOoTkNyS05UW05HWN0GeY/exec',
+
+        isFormValid() {
+            return this.userData.nombre.trim() && this.userData.apellido.trim() && this.userData.curso.trim() && this.userData.clase.trim();
+        },
+        formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        },
+        missions: [
+            { instruction: "¿Es legal que una web bloquee el acceso si no aceptas sus cookies de rastreo?", options: [{ text: "No. En la UE el consentimiento debe ser libre.", correct: true, feedback: "¡Correcto!" }, { text: "Sí, es el pago por el servicio.", correct: false, feedback: "Falso." }, { text: "Sí, si avisan antes.", correct: false, feedback: "No." }] },
+            { instruction: "¿Qué exige la Ley de IA de la UE sobre imágenes generadas por IA?", options: [{ text: "Deben ser etiquetadas como IA.", correct: true, feedback: "¡Exacto!" }, { text: "Son ilegales en la UE.", correct: false, feedback: "Falso." }, { text: "No necesitan etiqueta.", correct: false, feedback: "Incorrecto." }] },
+            { instruction: "¿Cómo se llama el derecho a pedir que borren tus datos?", options: [{ text: "Derecho al Olvido.", correct: true, feedback: "¡Bien!" }, { text: "Derecho de reseteo.", correct: false, feedback: "No." }, { text: "Derecho de borrado.", correct: false, feedback: "Casi." }] },
+            { instruction: "¿Qué uso de la IA está prohibido en colegios de la UE?", options: [{ text: "Análisis de emociones de alumnos.", correct: true, feedback: "¡Correcto!" }, { text: "Usar ChatGPT.", correct: false, feedback: "No." }, { text: "Traductores.", correct: false, feedback: "Falso." }] },
+            { instruction: "¿Puedo pedir a una red social que pase mis datos a otra App?", options: [{ text: "Sí, es el Derecho a Portabilidad.", correct: true, feedback: "¡Exacto!" }, { text: "No, son de la App.", correct: false, feedback: "Falso." }, { text: "Solo pagando.", correct: false, feedback: "No." }] },
+            { instruction: "¿Si una App de linterna pide tus contactos, qué viola?", options: [{ text: "Minimización de datos.", correct: true, feedback: "¡Correcto!" }, { text: "Derecho de red.", correct: false, feedback: "No." }, { text: "Ley de brillo.", correct: false, feedback: "Falso." }] },
+            { instruction: "¿Qué garantiza la UE si una IA toma una decisión sobre ti?", options: [{ text: "Derecho a revisión humana.", correct: true, feedback: "¡Bien!" }, { text: "Un cheque regalo.", correct: false, feedback: "No." }, { text: "Poder borrar la IA.", correct: false, feedback: "No." }] },
+            { instruction: "¿Edad mínima para consentimiento digital en España?", options: [{ text: "14 años.", correct: true, feedback: "¡Exacto!" }, { text: "12 años.", correct: false, feedback: "No." }, { text: "18 años.", correct: false, feedback: "Antes." }] },
+            { instruction: "¿Qué es la 'Seguridad por Diseño'?", options: [{ text: "Crear el producto seguro desde el inicio.", correct: true, feedback: "¡Exacto!" }, { text: "Que sea azul.", correct: false, feedback: "No." }, { text: "Que sea bonito.", correct: false, feedback: "No." }] },
+            { instruction: "¿Permite la UE el sistema de 'puntos sociales'?", options: [{ text: "No. Está prohibido.", correct: true, feedback: "¡Bravo!" }, { text: "Sí, para premios.", correct: false, feedback: "No." }, { text: "Solo a policías.", correct: false, feedback: "Falso." }] }
+        ],
+        startGame() {
+            this.currentMission = 0; this.score = 0; this.fallosCount = 0; this.timer = 0;
+            this.interval = setInterval(() => { this.timer++; }, 1000);
+            this.prepareQuestion(); this.screen = 'game';
+        },
+        prepareQuestion() {
+            let q = this.missions[this.currentMission];
+            this.currentQuestion = { ...q, shuffledOptions: [...q.options].sort(() => Math.random() - 0.5) };
+            this.selectedOption = null;
+        },
+        validateChoice() {
+            const choice = this.currentQuestion.shuffledOptions[this.selectedOption];
+            this.isCorrect = choice.correct;
+            this.feedbackMsg = choice.feedback;
+            if(this.isCorrect) this.score += 10; else this.fallosCount++;
+            this.showFeedback = true;
+        },
+        nextMission() {
+            this.showFeedback = false;
+            if (this.currentMission < 9) { this.currentMission++; this.prepareQuestion(); }
+            else { 
+                clearInterval(this.interval);
+                this.finalTime = this.timer;
+                this.screen = 'results'; 
+                this.sendData(); 
+            }
+        },
+        sendData() {
+            // Método de envío idéntico al que funcionó anteriormente (Parámetros URL Encoded)
+            const params = new URLSearchParams();
+            params.append('nombre', this.userData.nombre);
+            params.append('apellido', this.userData.apellido);
+            params.append('curso', this.userData.curso);
+            params.append('clase', this.userData.clase);
+            params.append('puntuacion', this.score);
+            params.append('tiempo', this.formatTime(this.finalTime));
+            params.append('fallos', this.fallosCount);
+
+            fetch(this.scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            });
+        }
+    }
+}
+</script>
+</body>
+</html>
